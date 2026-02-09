@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flipkart Product Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .card-header h2 {
+            color: #333;
+            font-size: 1.8em;
+            margin-left: 15px;
+        }
+
+        .icon {
+            font-size: 2.5em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        textarea, input[type="file"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        textarea:focus, input[type="file"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .image-preview {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-category {
+            font-size: 2em;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .result-confidence {
+            text-align: center;
+            font-size: 1.3em;
+            color: #555;
+            margin-bottom: 20px;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .probabilities {
+            margin-top: 20px;
+        }
+
+        .probability-item {
+            margin-bottom: 15px;
+        }
+
+        .probability-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .probability-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .probability-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.8s ease;
+        }
+
+        .stats-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .stat-card {
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: scale(1.05);
+        }
+
+        .stat-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #555;
+            font-size: 1.1em;
+        }
+
+        .category-showcase {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .category-item {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .category-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .category-emoji {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .category-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            header h1 {
+                font-size: 2em;
+            }
+        }
+
+        .error-message {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>🛍️ Flipkart Product Classifier</h1>
+            <p>Classification intelligente de produits par IA - Texte & Image</p>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Text Classification Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">📝</span>
+                    <h2>Classification par Texte</h2>
+                </div>
+
+                <form id="textForm">
+                    <div class="form-group">
+                        <label for="productText">Description du produit</label>
+                        <textarea 
+                            id="productText" 
+                            placeholder="Ex: Cotton Baby Towel soft and comfortable for newborns..."
+                            rows="5"
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" class="btn">
+                        🔍 Classifier le Texte
+                    </button>
+                </form>
+
+                <div class="loading" id="textLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Classification en cours...</p>
+                </div>
+
+                <div class="error-message" id="textError"></div>
+
+                <div class="result" id="textResult">
+                    <div class="result-category" id="textCategory"></div>
+                    <div class="result-confidence" id="textConfidence"></div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="textConfidenceBar"></div>
+                    </div>
+                    <div class="probabilities" id="textProbabilities"></div>
+                </div>
+            </div>
+
+            <!-- Image Classification Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">🖼️</span>
+                    <h2>Classification par Image</h2>
+                </div>
+
+                <form id="imageForm">
+                    <div class="form-group">
+                        <label for="productImage">Image du produit</label>
+                        <input 
+                            type="file" 
+                            id="productImage" 
+                            accept="image/*"
+                        >
+                    </div>
+
+                    <div class="image-preview" id="imagePreview"></div>
+
+                    <button type="submit" class="btn" id="imageSubmitBtn" disabled>
+                        🔍 Classifier l'Image
+                    </button>
+                </form>
+
+                <div class="loading" id="imageLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Classification en cours...</p>
+                </div>
+
+                <div class="error-message" id="imageError"></div>
+
+                <div class="result" id="imageResult">
+                    <div class="result-category" id="imageCategory"></div>
+                    <div class="result-confidence" id="imageConfidence"></div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="imageConfidenceBar"></div>
+                    </div>
+                    <div class="probabilities" id="imageProbabilities"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Section -->
+        <div class="stats-section">
+            <div class="card-header">
+                <span class="icon">📊</span>
+                <h2>Statistiques & Catégories</h2>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">🤖</div>
+                    <div class="stat-value">2</div>
+                    <div class="stat-label">Modèles IA</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🏷️</div>
+                    <div class="stat-value">7</div>
+                    <div class="stat-label">Catégories</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-value">99%</div>
+                    <div class="stat-label">Précision</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🚀</div>
+                    <div class="stat-value">&lt;1s</div>
+                    <div class="stat-label">Temps de réponse</div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 40px; margin-bottom: 20px; color: #333; font-size: 1.5em;">
+                📦 Catégories de Produits
+            </h3>
+            
+            <div class="category-showcase">
+                <div class="category-item">
+                    <div class="category-emoji">👶</div>
+                    <div class="category-name">Baby Care</div>
+                </div>
+                <div class="category-item">
+                    <div class="category-emoji">💄</div>
+                    <div class="category-name">Beauty & Personal Care</div>
+                </div>
+                <div class="category-item">
+                    <div class="category-emoji">💻</div>
+                    <div class="category-name">Computers</div>
+                </div>
+                <div class="category-item">
+                    <div class="category-emoji">🎨</div>
+                    <div class="category-name">Home Decor</div>
+                </div>
+                <div class="category-item">
+                    <div class="category-emoji">🛋️</div>
+                    <div class="category-name">Home Furnishing</div>
+                </div>
+                <div class="category-item">
+                    <div class="category-emoji">🍽️</div>
+                    <div class="category-name">Kitchen & Dining</div>
+                </div>
+                <div class="category-item">
+                    <div class="category-emoji">⌚</div>
+                    <div class="category-name">Watches</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration de l'API
+        const API_URL = 'http://localhost:8000';
+
+        // ====================================================================
+        // GESTION DE LA CLASSIFICATION PAR TEXTE
+        // ====================================================================
+
+        document.getElementById('textForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const text = document.getElementById('productText').value.trim();
+            
+            if (!text) {
+                showError('textError', 'Veuillez entrer une description de produit');
+                return;
+            }
+
+            // Afficher le loading
+            document.getElementById('textLoading').classList.add('show');
+            document.getElementById('textResult').classList.remove('show');
+            document.getElementById('textError').classList.remove('show');
+
+            try {
+                const response = await fetch(`${API_URL}/predict/text`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+
+                // Masquer le loading
+                document.getElementById('textLoading').classList.remove('show');
+
+                if (data.success) {
+                    displayTextResult(data);
+                } else {
+                    showError('textError', 'Erreur lors de la classification');
+                }
+            } catch (error) {
+                document.getElementById('textLoading').classList.remove('show');
+                showError('textError', 'Erreur de connexion à l\'API. Assurez-vous que le serveur est démarré.');
+                console.error('Error:', error);
+            }
+        });
+
+        function displayTextResult(data) {
+            document.getElementById('textCategory').textContent = `📦 ${data.category}`;
+            document.getElementById('textConfidence').textContent = 
+                `Confiance: ${(data.confidence * 100).toFixed(2)}%`;
+            
+            const confidenceBar = document.getElementById('textConfidenceBar');
+            confidenceBar.style.width = `${data.confidence * 100}%`;
+            confidenceBar.textContent = `${(data.confidence * 100).toFixed(1)}%`;
+
+            // Afficher toutes les probabilités
+            const probsContainer = document.getElementById('textProbabilities');
+            probsContainer.innerHTML = '<h4 style="margin-bottom: 15px; color: #333;">Probabilités par catégorie:</h4>';
+            
+            const sortedProbs = Object.entries(data.all_probabilities)
+                .sort((a, b) => b[1] - a[1]);
+            
+            sortedProbs.forEach(([category, prob]) => {
+                const item = document.createElement('div');
+                item.className = 'probability-item';
+                item.innerHTML = `
+                    <div class="probability-label">
+                        <span>${category}</span>
+                        <span>${(prob * 100).toFixed(2)}%</span>
+                    </div>
+                    <div class="probability-bar">
+                        <div class="probability-fill" style="width: ${prob * 100}%"></div>
+                    </div>
+                `;
+                probsContainer.appendChild(item);
+            });
+
+            document.getElementById('textResult').classList.add('show');
+        }
+
+        // ====================================================================
+        // GESTION DE LA CLASSIFICATION PAR IMAGE
+        // ====================================================================
+
+        document.getElementById('productImage').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const preview = document.getElementById('imagePreview');
+                    preview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+                    document.getElementById('imageSubmitBtn').disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('imageForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('productImage');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showError('imageError', 'Veuillez sélectionner une image');
+                return;
+            }
+
+            // Afficher le loading
+            document.getElementById('imageLoading').classList.add('show');
+            document.getElementById('imageResult').classList.remove('show');
+            document.getElementById('imageError').classList.remove('show');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_URL}/predict/image`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // Masquer le loading
+                document.getElementById('imageLoading').classList.remove('show');
+
+                if (data.success) {
+                    displayImageResult(data);
+                } else {
+                    showError('imageError', 'Erreur lors de la classification');
+                }
+            } catch (error) {
+                document.getElementById('imageLoading').classList.remove('show');
+                showError('imageError', 'Erreur de connexion à l\'API. Assurez-vous que le serveur est démarré.');
+                console.error('Error:', error);
+            }
+        });
+
+        function displayImageResult(data) {
+            document.getElementById('imageCategory').textContent = `📦 ${data.category}`;
+            document.getElementById('imageConfidence').textContent = 
+                `Confiance: ${(data.confidence * 100).toFixed(2)}%`;
+            
+            const confidenceBar = document.getElementById('imageConfidenceBar');
+            confidenceBar.style.width = `${data.confidence * 100}%`;
+            confidenceBar.textContent = `${(data.confidence * 100).toFixed(1)}%`;
+
+            // Afficher toutes les probabilités
+            const probsContainer = document.getElementById('imageProbabilities');
+            probsContainer.innerHTML = '<h4 style="margin-bottom: 15px; color: #333;">Probabilités par catégorie:</h4>';
+            
+            const sortedProbs = Object.entries(data.all_probabilities)
+                .sort((a, b) => b[1] - a[1]);
+            
+            sortedProbs.forEach(([category, prob]) => {
+                const item = document.createElement('div');
+                item.className = 'probability-item';
+                item.innerHTML = `
+                    <div class="probability-label">
+                        <span>${category}</span>
+                        <span>${(prob * 100).toFixed(2)}%</span>
+                    </div>
+                    <div class="probability-bar">
+                        <div class="probability-fill" style="width: ${prob * 100}%"></div>
+                    </div>
+                `;
+                probsContainer.appendChild(item);
+            });
+
+            document.getElementById('imageResult').classList.add('show');
+        }
+
+        // ====================================================================
+        // FONCTIONS UTILITAIRES
+        // ====================================================================
+
+        function showError(elementId, message) {
+            const errorElement = document.getElementById(elementId);
+            errorElement.textContent = message;
+            errorElement.classList.add('show');
+            
+            setTimeout(() => {
+                errorElement.classList.remove('show');
+            }, 5000);
+        }
+
+        // Vérifier la disponibilité de l'API au chargement
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                console.log('✅ API Status:', data);
+            } catch (error) {
+                console.error('❌ API non disponible. Démarrez le serveur avec: python main.py');
+            }
+        });
+    </script>
+</body>
+</html>
